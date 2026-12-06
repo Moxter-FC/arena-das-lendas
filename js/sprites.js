@@ -208,7 +208,8 @@
   };
 
   function sprite(id, cls = '') {
-    const f = ART[id];
+    const f = ART[id], L = root.LD && root.LD.LEGENDS[id];
+    if (!f && L && L.img) return `<img class="spr spr-img ${cls}" src="${L.img}" alt="" draggable="false">`;
     return `<svg class="spr ${cls}" viewBox="0 0 120 120" aria-hidden="true">${f ? f() : ''}</svg>`;
   }
   root.SPR = { sprite, ids: Object.keys(ART) };

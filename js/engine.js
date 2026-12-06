@@ -7,6 +7,7 @@
     let a = seed >>> 0;
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
+  const calm = m => m.ab === 'semCabeca' || m.ab === 'furia';
   const mult = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 
   function makeMon(spec, side) {
@@ -25,7 +26,7 @@
 
   function randomTeam(rng, size = 6) {
     rng = rng || Math.random;
-    const ids = Object.keys(LEGENDS).sort(() => rng() - .5).slice(0, size);
+    const ids = Object.keys(LEGENDS).filter(id => !LEGENDS[id].secret).sort(() => rng() - .5).slice(0, size);
     return ids.map(id => {
       const L = LEGENDS[id];
       const moves = rng() < .5 ? L.def.slice() : L.learn.slice().sort(() => rng() - .5).slice(0, 4);
@@ -195,7 +196,7 @@
         const x = M.sec;
         if (x.st) this.setStatus(t, x.st === 'rnd' ? ['brn', 'psn', 'par'][Math.floor(this.rng() * 3)] : x.st, false);
         if (x.conf) this.confuse(t, false);
-        if (x.flinch && t.ab !== 'semCabeca') t.flinch = true;
+        if (x.flinch && !calm(t)) t.flinch = true;
         if (x.foe) this.boost(t, x.foe);
       }
     }
@@ -280,7 +281,7 @@
     }
     confuse(m, loud) {
       if (m.fainted || m.hp <= 0) return false;
-      if (m.ab === 'semCabeca') { if (loud) { this.abil(m.side); this.emit({ k: 'immune', s: m.side, txt: `${m.name} não tem cabeça para ficar confusa!` }); } return false; }
+      if (calm(m)) { if (loud) { this.abil(m.side); this.emit({ k: 'immune', s: m.side, txt: m.ab === 'furia' ? `${m.name} está bravo demais para ficar confuso!` : `${m.name} não tem cabeça para ficar confusa!` }); } return false; }
       if (m.conf > 0) { if (loud) this.emit({ k: 'fail', s: m.side, txt: `${m.name} já está confuso!` }); return false; }
       m.conf = 2 + Math.floor(this.rng() * 3);
       this.emit({ k: 'conf', s: m.side, txt: `${m.name} ficou confuso!` });

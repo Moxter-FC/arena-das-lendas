@@ -7,7 +7,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('arena_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('arena_' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const S = { name: store.get('nome', 'Jogador'), mute: store.get('mudo', false), fast: store.get('rapido', false) };
+const S = { name: store.get('nome', 'Jogador'), mute: store.get('mudo', false), fast: store.get('rapido', false), unlocked: store.get('secreto', false) };
+const open = id => !LEGENDS[id].secret || S.unlocked;
+const HINT = 'Lenda secreta. Vença o computador no Difícil para desbloquear.';
+function unlock() { if (S.unlocked) return false; S.unlocked = true; store.set('secreto', true); return true; }
 let myTeam = validTeam(store.get('time', null));
 function validTeam(t) {
   if (!Array.isArray(t)) return null;
@@ -75,7 +78,7 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 
 /* ---------- menu ---------- */
 function renderMenu() {
-  const ids = Object.keys(LEGENDS).sort(() => Math.random() - .5);
+  const ids = Object.keys(LEGENDS).filter(open).sort(() => Math.random() - .5);
   const n = myTeam ? myTeam.length : 0;
   $('#s-menu').innerHTML = `<div class="hero">
     <div>
@@ -94,7 +97,7 @@ function renderMenu() {
       ${[[12, 30], [70, 20], [40, 60], [85, 55], [25, 75]].map(([x, y], i) => `<i class="fly" style="left:${x}%;top:${y}%;animation-delay:${i * 1.1}s"></i>`).join('')}
       ${SPR.sprite(ids[1], 'b')}${SPR.sprite(ids[2], 'c')}${SPR.sprite(ids[0], 'a')}
     </div></div>`;
-  $('#nm').oninput = e => { S.name = e.target.value.trim().slice(0, 16) || 'Jogador'; store.set('nome', S.name); };
+  $('#nm').oninput = e => { S.name = e.target.value.trim().slice(0, 16) || 'Jogador'; store.set('nome', S.name); if (S.name.toLowerCase() === 'purificar' && unlock()) { SFX.win(); toast('Lenda secreta desbloqueada: O Purificador!'); } };
 }
 
 /* ---------- montador de time ---------- */
@@ -114,7 +117,7 @@ function drawTeam() {
   <div class="tb"><div>
     <div class="slots">${Array.from({ length: 6 }, (_, i) => { const m = tb.team[i]; return `<button class="slot ${m ? 'on' : ''}" data-slot="${i}" aria-label="${m ? LEGENDS[m.id].n : 'Vazio'}">${m ? SPR.sprite(m.id) : ''}</button>`; }).join('')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" id="tRand">Time aleatório</button><button class="btn ghost" id="tClear">Limpar</button><button class="btn fire" data-go="ai">Batalhar</button></div>
-    <div class="grid12">${Object.keys(LEGENDS).map(id => `<button class="pick ${inT(id) ? 'in' : ''}" data-pick="${id}" ${id === tb.sel ? 'style="outline:3px solid var(--gold)"' : ''}>${SPR.sprite(id)}<b>${LEGENDS[id].n}</b><div>${LEGENDS[id].types.map(tp).join(' ')}</div></button>`).join('')}</div>
+    <div class="grid12">${Object.keys(LEGENDS).map(id => open(id) ? `<button class="pick ${inT(id) ? 'in' : ''}" data-pick="${id}" ${id === tb.sel ? 'style="outline:3px solid var(--gold)"' : ''}>${SPR.sprite(id)}<b>${LEGENDS[id].n}</b><div>${LEGENDS[id].types.map(tp).join(' ')}</div></button>` : `<button class="pick lock" data-lock="1" title="${HINT}">${SPR.sprite(id)}<b>???</b><div class="mut" style="font-size:12px">Secreta</div></button>`).join('')}</div>
   </div>
   <div class="paper detail">
     <div class="head">${SPR.sprite(tb.sel)}<div><h2>${L.n}</h2><div style="margin:6px 0">${L.types.map(tp).join(' ')}</div><div><b>${ABILITIES[L.ab].n}:</b> ${ABILITIES[L.ab].d}</div></div></div>
@@ -126,6 +129,7 @@ function drawTeam() {
     ${cur ? '' : '<p class="mut" style="margin:8px 0 0">Ponha no time para escolher os golpes.</p>'}
   </div></div>`;
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { SFX.click(); tb.sel = b.dataset.pick; drawTeam(); });
+  document.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast(HINT));
   document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const m = tb.team[+b.dataset.slot]; if (m) { tb.sel = m.id; drawTeam(); } });
   $('#tToggle').onclick = () => {
     if (cur) tb.team = tb.team.filter(x => x.id !== tb.sel);
@@ -188,6 +192,7 @@ function startAI(level, team) {
     }
   }
   startBattle(0, names, ctrl, false);
+  BC.level = level;
   deliver(b.start(), b.view());
   aiStep();
 }
@@ -477,8 +482,10 @@ function endModal() {
   const w = BC.view.winner, win = w === BC.me, draw = w === -1;
   (win ? SFX.win : SFX.lose)();
   const alive = BC.view.sides[BC.me].mons.filter(m => !m.fainted).length;
+  const newSecret = win && BC.level === 2 && unlock();
   modal(`<h2 style="color:${win ? '#3f9b3a' : draw ? '#a8702f' : '#c0392b'}">${draw ? 'Empate!' : win ? 'Vitória!' : 'Derrota'}</h2>
     <p>${draw ? 'Ninguém sobrou de pé.' : win ? `Você venceu com ${alive} lenda${alive > 1 ? 's' : ''} de pé.` : `${esc(BC.names[1 - BC.me])} venceu desta vez.`}</p>
+    ${newSecret ? `<div class="paper" style="padding:10px;margin-top:10px;background:#fff2b8;display:flex;gap:10px;align-items:center;text-align:left"><span style="width:64px;flex:none">${SPR.sprite('purificador')}</span><span><b>Lenda secreta desbloqueada!</b><br>O Purificador já pode entrar no seu time.</span></div>` : ''}
     <div class="row"><button class="btn fire" id="mRe">Revanche</button><button class="btn ghost" id="mLog">Ver batalha</button><button class="btn ghost" id="mMenu">Menu</button></div>`);
   $('#mRe').onclick = () => { SFX.click(); BC.ctrl.rematch(); };
   $('#mLog').onclick = closeModal;
@@ -490,8 +497,8 @@ function renderDex() {
   const T = Object.keys(TYPES).filter(t => t !== 'Neutro');
   const names = ['Vida', 'Ataque', 'Defesa', 'Magia', 'Resist.', 'Veloc.'];
   $('#s-dex').innerHTML = `<h2 style="font-size:34px;margin:6px 0 2px">Lendário</h2>
-  <p style="margin:0 0 12px;color:#b9cfc0">As 12 lendas da arena, suas habilidades e a tabela de tipos.</p>
-  <div class="dex">${Object.keys(LEGENDS).map(id => { const L = LEGENDS[id]; return `<div class="paper dexc">${SPR.sprite(id)}<div><h3>${L.n}</h3><div>${L.types.map(tp).join(' ')}</div><p><b>${ABILITIES[L.ab].n}:</b> ${ABILITIES[L.ab].d}</p><p class="mut">${L.lore}</p><p style="font-size:12px">${L.b.map((v, i) => `${names[i]} <b>${v}</b>`).join(' · ')}</p></div></div>`; }).join('')}</div>
+  <p style="margin:0 0 12px;color:#b9cfc0">As lendas da arena, suas habilidades e a tabela de tipos.</p>
+  <div class="dex">${Object.keys(LEGENDS).map(id => { const L = LEGENDS[id]; if (!open(id)) return `<div class="paper dexc lock">${SPR.sprite(id)}<div><h3>???</h3><p class="mut">${HINT}</p></div></div>`; return `<div class="paper dexc">${SPR.sprite(id)}<div><h3>${L.n}</h3><div>${L.types.map(tp).join(' ')}</div><p><b>${ABILITIES[L.ab].n}:</b> ${ABILITIES[L.ab].d}</p><p class="mut">${L.lore}</p><p style="font-size:12px">${L.b.map((v, i) => `${names[i]} <b>${v}</b>`).join(' · ')}</p></div></div>`; }).join('')}</div>
   <div class="paper chart"><h3 style="margin:0 0 6px;font-size:24px">Tabela de tipos</h3><p class="mut" style="margin:0 0 10px">Linha = tipo do golpe. Coluna = tipo de quem leva o golpe. Verde é dano dobrado, laranja é metade, preto não faz efeito.</p>
   <table><tr><th></th>${T.map(t => `<th>${tp(t)}</th>`).join('')}</tr>${T.concat('Neutro').map(a => `<tr><th style="text-align:right">${tp(a)}</th>${T.map(d => { const v = (CHART[a] || {})[d]; return v === undefined ? '<td></td>' : `<td class="${v === 2 ? 'x2' : v === 0 ? 'x0' : 'x5'}">${v === 2 ? '2×' : v === 0 ? '0' : '½'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
 }

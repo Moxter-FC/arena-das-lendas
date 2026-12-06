@@ -24,7 +24,7 @@
     let v = 0;
     if (M.st) v = t.status ? -50 : (M.st === 'slp' ? 75 : M.st === 'brn' && t.stats.atk > t.stats.mag ? 70 : 55);
     if (M.st === 'brn' && t.types.includes('Fogo')) v = -50;
-    if (M.conf) v = t.conf > 0 || t.ab === 'semCabeca' ? -50 : 38;
+    if (M.conf) v = t.conf > 0 || (t.ab === 'semCabeca' || t.ab === 'furia') ? -50 : 38;
     if (M.self) { const k = Object.keys(M.self)[0]; v = u.boosts[k] >= 2 ? -20 : hpF > .6 ? 48 : 10; }
     if (M.foe) v = Math.max(v, 30);
     if (M.heal) v = hpF < .45 ? 85 : hpF < .7 ? 35 : -40;
