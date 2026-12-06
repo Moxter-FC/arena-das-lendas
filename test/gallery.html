@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{background:#2a4a3a;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px;margin:0}
+div{background:#cfe3b8;border-radius:8px;text-align:center;font:12px sans-serif}
+.spr{width:100%;display:block}
+.spr .o *:not(.n){stroke:#20172a;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+</style></head><body>
+<script src="../js/sprites.js"></script>
+<script>document.body.innerHTML=SPR.ids.map(id=>`<div>${SPR.sprite(id)}${id}</div>`).join('')</script>
+</body></html>
