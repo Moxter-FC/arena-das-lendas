@@ -207,10 +207,12 @@
       ${STAR(26, 30, 3, '#c7a6ff')}${STAR(98, 18, 2.5, '#c7a6ff')}`
   };
 
+  // Pixel art (sprites/web). true = o desenho olha para a direita.
+  const PIX = { saci: false, curupira: false, boitata: false, iara: true, mula: true, boto: false, cuca: false, lobisomem: false, mapinguari: false, caipora: true, cobra: false, pisadeira: true, purificador: false };
   function sprite(id, cls = '') {
-    const f = ART[id], L = root.LD && root.LD.LEGENDS[id];
-    if (!f && L && L.img) return `<img class="spr spr-img ${cls}" src="${L.img}" alt="" draggable="false">`;
+    if (PIX[id] !== undefined) return `<img class="spr spr-img ${PIX[id] ? 'fr' : ''} ${cls}" src="sprites/web/${id}.webp?v=3" alt="" draggable="false">`;
+    const f = ART[id];
     return `<svg class="spr ${cls}" viewBox="0 0 120 120" aria-hidden="true">${f ? f() : ''}</svg>`;
   }
-  root.SPR = { sprite, ids: Object.keys(ART) };
+  root.SPR = { sprite, ids: Object.keys(ART), pix: PIX };
 })(window);

@@ -83,7 +83,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;border-radius:12px;
 .mon{position:absolute;transition:transform .25s,opacity .3s,filter .2s}
 .mon .spr{width:100%;display:block}
 .mon.m1{width:24%;right:15%;top:15%}.mon.m0{width:32%;left:9%;bottom:8%}
-.mon.m0 .spr{transform:scaleX(-1)}
+.mon.m0 .spr:not(.fr),.mon.m1 .spr.fr{transform:scaleX(-1)}
 .mon.hide{opacity:0;transform:scale(.2) translateY(40%)}
 .mon.faint{opacity:0;transform:translateY(40%);transition:transform .6s,opacity .6s}
 .mon.hit{animation:hit .4s}
